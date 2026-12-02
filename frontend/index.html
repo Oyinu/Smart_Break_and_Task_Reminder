@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Smart Break and Task Reminder System</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Segoe UI, Arial, sans-serif;
+      margin: 0;
+      padding: 24px;
+      background: #f4f6f8;
+      color: #1b1f23;
+    }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .subtitle { color: #666; font-size: 13px; margin-bottom: 20px; }
+
+    .cards { display: flex; gap: 16px; margin-bottom: 20px; }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      flex: 1;
+    }
+    .card .label { font-size: 12px; color: #777; text-transform: uppercase; letter-spacing: 0.04em; }
+    .card .value { font-size: 28px; font-weight: 600; margin-top: 4px; }
+    #score-value.ok { color: #2e7d32; }
+    #score-value.warn { color: #c62828; }
+
+    .panel {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+    .panel h2 { font-size: 14px; margin: 0 0 12px; color: #333; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #eee; }
+    th { color: #777; font-weight: 500; }
+    .done { text-decoration: line-through; color: #aaa; }
+    .status-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      margin-right: 6px;
+    }
+    .status-live { background: #2e7d32; }
+    .status-stale { background: #c62828; }
+    #conn-status { font-size: 12px; color: #777; }
+
+    .empty { color: #999; font-size: 13px; padding: 8px 0; }
+  </style>
+</head>
+<body>
+  <h1>Smart Break and Task Reminder System</h1>
+  <div class="subtitle">
+    <span id="conn-status"><span class="status-dot status-stale" id="status-dot"></span>waiting for data...</span>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="label">Current Fatigue Score</div>
+      <div class="value" id="score-value">--</div>
+    </div>
+    <div class="card">
+      <div class="label">Break Threshold</div>
+      <div class="value" id="threshold-value">--</div>
+    </div>
+    <div class="card">
+      <div class="label">Pending Tasks</div>
+      <div class="value" id="pending-count">--</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Fatigue Score — Recent Trend</h2>
+    <canvas id="fatigue-chart" height="80"></canvas>
+  </div>
+
+  <div class="panel">
+    <h2>Tasks</h2>
+    <table id="task-table">
+      <thead>
+        <tr><th>Title</th><th>Category</th><th>Due</th><th>Recurrence</th><th>Status</th></tr>
+      </thead>
+      <tbody id="task-body"></tbody>
+    </table>
+    <div class="empty" id="task-empty" style="display:none;">No tasks yet.</div>
+  </div>
+
+  <script src="chart.umd.min.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

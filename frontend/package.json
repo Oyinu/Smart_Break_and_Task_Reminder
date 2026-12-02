@@ -1,0 +1,14 @@
+{
+  "name": "smart-break-task-reminder",
+  "version": "1.0.0",
+  "description": "Smart Break and Task Reminder System - live dashboard",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "Acelord",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^33.4.11"
+  }
+}

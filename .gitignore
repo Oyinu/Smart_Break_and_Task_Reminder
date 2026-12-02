@@ -1,0 +1,7 @@
+node_modules/
+__pycache__/
+*.pyc
+data/app.db
+data/dashboard.json
+data/dashboard.json.tmp
+data/pending_tasks/
