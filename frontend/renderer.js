@@ -73,6 +73,10 @@ function renderTasks(tasks) {
       <td>${formatDue(t.due_time)}</td>
       <td>${escapeHtml(t.recurrence)}</td>
       <td>${t.is_completed ? 'Done' : 'Pending'}</td>
+      <td>
+        ${t.is_completed ? '' : `<button class="row-btn" data-action="complete" data-id="${t.id}">Done</button>`}
+        <button class="row-btn danger" data-action="delete" data-id="${t.id}">Delete</button>
+      </td>
     `;
     taskBody.appendChild(tr);
   });
@@ -119,3 +123,19 @@ async function refresh() {
 
 refresh();
 setInterval(refresh, POLL_INTERVAL_MS);
+
+// ---- Complete / Delete buttons (event delegation on the table body) ----
+taskBody.addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  btn.disabled = true;
+  const result = await window.dashboardAPI.taskAction({
+    action: btn.dataset.action,
+    id: Number(btn.dataset.id),
+  });
+  if (!result.ok) {
+    btn.disabled = false;
+    alert('Could not do that: ' + result.error);
+  }
+  // On success the row updates on the next dashboard refresh.
+});

@@ -95,12 +95,20 @@ def process_pending_tasks():
         try:
             with open(fpath, "r") as f:
                 payload = json.load(f)
-            title = payload["title"]
-            category = payload.get("category", "")
-            due_time = payload["due_time"]
-            recurrence = payload.get("recurrence", "none")
-            task_manager.add_task(title, category, due_time, recurrence)
-            print(f"[pending task] created '{title}' (due {due_time}, {recurrence})")
+            action = payload.get("action", "add")
+            if action == "complete":
+                task_manager.mark_completed(int(payload["id"]))
+                print(f"[pending task] completed task {payload['id']}")
+            elif action == "delete":
+                task_manager.delete_task(int(payload["id"]))
+                print(f"[pending task] deleted task {payload['id']}")
+            else:
+                title = payload["title"]
+                category = payload.get("category", "")
+                due_time = payload["due_time"]
+                recurrence = payload.get("recurrence", "none")
+                task_manager.add_task(title, category, due_time, recurrence)
+                print(f"[pending task] created '{title}' (due {due_time}, {recurrence})")
         except Exception as e:
             print(f"[pending task] failed to process {fname}: {e}")
         finally:

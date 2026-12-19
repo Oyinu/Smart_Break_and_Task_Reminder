@@ -68,6 +68,10 @@ def mark_completed(task_id):
     cur.execute('UPDATE tasks SET is_completed = 1 WHERE id = ?', (task_id,))
     conn.commit()
     conn.close()
+    # A completed task must not keep firing reminders.
+    job_id = f"task_{task_id}"
+    if scheduler.get_job(job_id):
+        scheduler.remove_job(job_id)
 
 def delete_task(task_id):
     conn = sqlite3.connect(DB_PATH)

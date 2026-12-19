@@ -36,6 +36,25 @@ ipcMain.handle('get-dashboard-snapshot', () => {
   }
 });
 
+// Complete / delete a task: same file-drop mechanism as create-task, with
+// an "action" field that main.py's pending-task watcher understands.
+ipcMain.handle('task-action', (event, payload) => {
+  try {
+    if (!payload || !['complete', 'delete'].includes(payload.action) || !Number.isInteger(payload.id)) {
+      return { ok: false, error: 'Invalid task action.' };
+    }
+    fs.mkdirSync(PENDING_TASKS_DIR, { recursive: true });
+    const fname = `action_${Date.now()}_${payload.action}_${payload.id}.json`;
+    fs.writeFileSync(
+      path.join(PENDING_TASKS_DIR, fname),
+      JSON.stringify({ action: payload.action, id: payload.id })
+    );
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
 app.whenReady().then(() => {
   createWindow();
 
