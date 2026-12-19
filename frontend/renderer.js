@@ -155,12 +155,18 @@ taskForm.addEventListener('submit', async (e) => {
   formStatus.textContent = 'Queuing task...';
   formStatus.className = '';
 
-  const result = await window.dashboardAPI.createTask({
-    title,
-    category,
-    due_time: due,
-    recurrence,
-  });
+  let result;
+  try {
+    if (typeof window.dashboardAPI.createTask !== 'function') {
+      throw new Error('createTask missing - fully close the app and run npm start again');
+    }
+    result = await Promise.race([
+      window.dashboardAPI.createTask({ title, category, due_time: due, recurrence }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('no reply from main process (timed out)')), 5000)),
+    ]);
+  } catch (err) {
+    result = { ok: false, error: err.message };
+  }
 
   submitBtn.disabled = false;
 
