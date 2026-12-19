@@ -125,6 +125,14 @@ refresh();
 setInterval(refresh, POLL_INTERVAL_MS);
 
 // ---- Add Task form ----
+// Prefill the Due field with "2 minutes from now" (local time) so a quick
+// test task only needs a title.
+function defaultDue() {
+  const d = new Date(Date.now() + 2 * 60 * 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+document.getElementById('f-due').value = defaultDue();
 const taskForm = document.getElementById('task-form');
 const formStatus = document.getElementById('form-status');
 const submitBtn = document.getElementById('f-submit');
@@ -160,6 +168,7 @@ taskForm.addEventListener('submit', async (e) => {
     formStatus.textContent = 'Task queued — it will appear below in a few seconds.';
     formStatus.className = 'success';
     taskForm.reset();
+    document.getElementById('f-due').value = defaultDue();
   } else {
     formStatus.textContent = 'Failed: ' + result.error;
     formStatus.className = 'error';
