@@ -20,6 +20,12 @@ function createWindow() {
   });
 
   win.loadFile('index.html');
+
+  // Windows quirk: after another window (e.g. a toast notification) takes
+  // focus, Electron can come back with the window focused but the page not
+  // accepting keyboard input. Re-focus the page whenever the window regains
+  // focus.
+  win.on('focus', () => win.webContents.focus());
 }
 
 // The renderer (UI) can never read files directly - it asks the main
