@@ -124,6 +124,48 @@ async function refresh() {
 refresh();
 setInterval(refresh, POLL_INTERVAL_MS);
 
+// ---- Add Task form ----
+const taskForm = document.getElementById('task-form');
+const formStatus = document.getElementById('form-status');
+const submitBtn = document.getElementById('f-submit');
+
+taskForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const title = document.getElementById('f-title').value.trim();
+  const category = document.getElementById('f-category').value.trim();
+  const due = document.getElementById('f-due').value; // e.g. "2026-12-05T10:00"
+  const recurrence = document.getElementById('f-recurrence').value;
+
+  if (!title || !due) {
+    formStatus.textContent = 'Title and due time are required.';
+    formStatus.className = 'error';
+    return;
+  }
+
+  submitBtn.disabled = true;
+  formStatus.textContent = 'Queuing task...';
+  formStatus.className = '';
+
+  const result = await window.dashboardAPI.createTask({
+    title,
+    category,
+    due_time: due,
+    recurrence,
+  });
+
+  submitBtn.disabled = false;
+
+  if (result.ok) {
+    formStatus.textContent = 'Task queued — it will appear below in a few seconds.';
+    formStatus.className = 'success';
+    taskForm.reset();
+  } else {
+    formStatus.textContent = 'Failed: ' + result.error;
+    formStatus.className = 'error';
+  }
+});
+
 // ---- Complete / Delete buttons (event delegation on the table body) ----
 taskBody.addEventListener('click', async (e) => {
   const btn = e.target.closest('button[data-action]');
@@ -137,5 +179,4 @@ taskBody.addEventListener('click', async (e) => {
     btn.disabled = false;
     alert('Could not do that: ' + result.error);
   }
-  // On success the row updates on the next dashboard refresh.
 });
