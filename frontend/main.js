@@ -2,10 +2,11 @@ const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
-// data/dashboard.json is written by main.py (see export_dashboard_snapshot
-// in the Python backend) and lives one level up from this frontend folder,
-// as a sibling of the Python scripts.
-const DASHBOARD_PATH = path.join(__dirname, '..', 'data', 'dashboard.json');
+// data/ lives one level up from this frontend folder, as a sibling of the
+// Python scripts.
+const DATA_DIR = path.join(__dirname, '..', 'data');
+const DASHBOARD_PATH = path.join(DATA_DIR, 'dashboard.json');
+const PENDING_TASKS_DIR = path.join(DATA_DIR, 'pending_tasks');
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -38,6 +39,36 @@ ipcMain.handle('get-dashboard-snapshot', () => {
   } catch (err) {
     // Most common cause: main.py hasn't written its first snapshot yet,
     // or isn't running at all. Not a crash - just means "no data yet".
+    return { ok: false, error: err.message };
+  }
+});
+
+// Creating a task does not touch SQLite directly from here (that would
+// need a native Node SQLite module). Instead we drop a small JSON request
+// file into data/pending_tasks/, and main.py's background watcher picks it
+// up, creates the task through the normal task_manager.add_task() path
+// (so it gets scheduled correctly), and deletes the request file.
+ipcMain.handle('create-task', (event, payload) => {
+  try {
+    if (!payload || !payload.title || !payload.due_time) {
+      return { ok: false, error: 'Title and due time are required.' };
+    }
+    fs.mkdirSync(PENDING_TASKS_DIR, { recursive: true });
+
+    const safeTitle = String(payload.title).slice(0, 40).replace(/[^a-z0-9]+/gi, '_');
+    const fname = `task_${Date.now()}_${safeTitle}.json`;
+    const fpath = path.join(PENDING_TASKS_DIR, fname);
+
+    const request = {
+      title: payload.title,
+      category: payload.category || '',
+      due_time: payload.due_time,
+      recurrence: payload.recurrence || 'none',
+    };
+
+    fs.writeFileSync(fpath, JSON.stringify(request));
+    return { ok: true };
+  } catch (err) {
     return { ok: false, error: err.message };
   }
 });
