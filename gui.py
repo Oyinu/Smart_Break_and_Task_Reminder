@@ -57,6 +57,30 @@ RECURRENCE_LABELS = [
 RECURRENCE_NAMES = {value: label for label, value in RECURRENCE_LABELS}
 
 
+def apply_light_theme(app):
+    """Always use the light look, even when Windows is in dark mode
+    (otherwise text turns white on our white panels)."""
+    from PySide6.QtGui import QPalette
+    try:
+        app.styleHints().setColorScheme(Qt.ColorScheme.Light)
+    except Exception:
+        pass                      # older Qt: the explicit palette below still applies
+    ink, grey = QColor("#1b1f23"), QColor("#999999")
+    pal = QPalette()
+    for role, color in [
+        (QPalette.Window, "#f4f6f8"), (QPalette.WindowText, ink),
+        (QPalette.Base, "#ffffff"), (QPalette.AlternateBase, "#f4f6f8"),
+        (QPalette.Text, ink), (QPalette.Button, "#ffffff"), (QPalette.ButtonText, ink),
+        (QPalette.ToolTipBase, "#ffffff"), (QPalette.ToolTipText, ink),
+        (QPalette.Highlight, BLUE), (QPalette.HighlightedText, "#ffffff"),
+        (QPalette.PlaceholderText, grey), (QPalette.BrightText, "#ffffff"),
+    ]:
+        pal.setColor(role, QColor(color))
+    for role in (QPalette.WindowText, QPalette.Text, QPalette.ButtonText):
+        pal.setColor(QPalette.Disabled, role, grey)
+    app.setPalette(pal)
+
+
 def app_icon():
     return QIcon(paths.resource_path("assets/icon.png"))
 

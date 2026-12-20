@@ -57,6 +57,8 @@ def main():
 
     app = QApplication(sys.argv)
     app.setStyle("Fusion")                # same look on every Windows version
+    from gui import apply_light_theme
+    apply_light_theme(app)
     app.setApplicationName(paths.APP_TITLE)
     app.setQuitOnLastWindowClosed(False)   # closing the window keeps it in the tray
 
