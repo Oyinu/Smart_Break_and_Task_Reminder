@@ -78,6 +78,15 @@ def main():
     if "--minimized" not in sys.argv:
         window.show()
 
+    # Let Ctrl+C in the terminal stop the app cleanly (Qt's event loop would
+    # otherwise swallow it).
+    import signal
+    from PySide6.QtCore import QTimer
+    signal.signal(signal.SIGINT, lambda *_: window.quit_app())
+    keepalive = QTimer()
+    keepalive.timeout.connect(lambda: None)   # wakes Python so it can see the signal
+    keepalive.start(250)
+
     code = app.exec()
     lock.unlock()
     return code
