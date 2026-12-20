@@ -14,6 +14,9 @@ DEFAULTS = {
     "max_intensity": 200,       # events per 5 s counted as "maximum" activity
     "alpha": 0.3,               # EMA smoothing factor
     "break_reminders_enabled": True,
+    "show_break_window": True,  # open the break window with each reminder
+    "break_minutes": 5,         # length of a break
+    "snooze_minutes": 5,        # how long "Snooze" waits
     "start_with_windows": False,
 }
 
@@ -22,6 +25,8 @@ LIMITS = {
     "threshold": (30, 95),
     "max_intensity": (50, 500),
     "alpha": (0.05, 0.9),
+    "break_minutes": (1, 30),
+    "snooze_minutes": (1, 30),
 }
 
 _lock = threading.Lock()

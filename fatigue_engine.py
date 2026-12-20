@@ -14,6 +14,21 @@ HYSTERESIS = 0.7        # after a reminder, the score must fall below threshold 
 
 fatigue_score = 0.0
 fatigue_history = []    # [(iso_timestamp, score), ...], most recent HISTORY_LIMIT points
+SAMPLE_EVERY = 6        # save the score to the database every 6th cycle (~30 s)
+
+_break_listeners = []   # called as fn(break_id, score) whenever a reminder fires
+
+
+def add_break_listener(fn):
+    """Lets the interface react to a reminder (the engine runs in its own thread)."""
+    _break_listeners.append(fn)
+
+
+def reset_score():
+    """Called after the user completes a break: fatigue starts again from zero."""
+    global fatigue_score
+    fatigue_score = 0.0
+    _record_history(0.0)
 
 
 def get_latest_activity():
@@ -56,18 +71,28 @@ def _record_history(score):
 
 def monitor_fatigue():
     just_triggered = False
+    cycle = 0
     while True:
         time.sleep(5)
         score = update_fatigue_score()
         print(f"Fatigue score: {score:.2f}")
+
+        cycle += 1
+        if cycle % SAMPLE_EVERY == 0:
+            try:
+                db.log_fatigue(score)
+            except Exception as e:
+                print(f"[fatigue log] failed: {e}")
 
         threshold = settings.get("threshold")
         if score >= threshold and not just_triggered:
             if settings.get("break_reminders_enabled"):
                 print(">>> BREAK REMINDER TRIGGERED <<<")
                 try:
-                    db.log_break(score)
+                    break_id = db.log_break(score)
                     send_break_reminder()
+                    for fn in list(_break_listeners):
+                        fn(break_id, score)
                 except Exception as e:
                     print(f"[break reminder] failed: {e}")
             just_triggered = True
