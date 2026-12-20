@@ -6,8 +6,9 @@ import os
 from datetime import datetime
 
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, 'data', 'app.db')
+import paths
+
+DB_PATH = paths.DB_PATH
 
 keystroke_count = 0
 mouse_event_count = 0

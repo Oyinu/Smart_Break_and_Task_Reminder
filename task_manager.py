@@ -6,8 +6,9 @@ from apscheduler.triggers.date import DateTrigger
 from apscheduler.triggers.cron import CronTrigger
 from notifier import send_task_reminder
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, 'data', 'app.db')
+import paths
+
+DB_PATH = paths.DB_PATH
 
 scheduler = BackgroundScheduler()
 
