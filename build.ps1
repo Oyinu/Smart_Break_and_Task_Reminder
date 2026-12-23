@@ -7,13 +7,15 @@ $ErrorActionPreference = "Stop"
 
 Write-Host "Installing build dependencies..." -ForegroundColor Cyan
 python -m pip install -r requirements.txt pyinstaller
+if ($LASTEXITCODE -ne 0) { throw "Installing dependencies failed - see the messages above." }
 
 $extra = @()
 # win11toast pulls in different Windows-API packages depending on its version;
 # bundle whichever one is installed.
+# (checked from Python so a missing package doesn't print a PowerShell error)
 foreach ($pkg in @("winsdk", "winrt")) {
-    python -m pip show $pkg *> $null
-    if ($LASTEXITCODE -eq 0) { $extra += @("--collect-all", $pkg) }
+    python -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('$pkg') else 1)"
+    if ($LASTEXITCODE -eq 0) { $extra += @("--collect-all", $pkg); Write-Host "  bundling $pkg" }
 }
 
 Write-Host "Building the program with PyInstaller..." -ForegroundColor Cyan
@@ -29,6 +31,7 @@ python -m PyInstaller --noconfirm --clean --windowed `
     --exclude-module PyQt5 --exclude-module PyQt6 `
     @extra `
     main.py
+if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed - copy the red text above and send it over." }
 
 Write-Host ""
 Write-Host "Program built: dist\SmartBreakReminder\SmartBreakReminder.exe" -ForegroundColor Green
