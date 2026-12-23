@@ -197,6 +197,10 @@ class DashboardTab(QWidget):
             xs = [datetime.fromisoformat(ts).timestamp() for ts, _ in history]
             ys = [s for _, s in history]
             self.curve.setData(xs, ys)
+            # Always show a fixed 5-minute window, so the time axis reads as clock
+            # times (HH:MM) even in the first seconds, when there are only a few points.
+            now = datetime.now().timestamp()
+            self.plot.setXRange(now - 300, now, padding=0)
 
 
 # ------------------------------------------------------------------- Tasks
