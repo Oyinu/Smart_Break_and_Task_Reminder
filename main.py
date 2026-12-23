@@ -77,6 +77,7 @@ def main():
     window = MainWindow()
     if "--minimized" not in sys.argv:
         window.show()
+        window.show_welcome_once()
 
     # Let Ctrl+C in the terminal stop the app cleanly (Qt's event loop would
     # otherwise swallow it).

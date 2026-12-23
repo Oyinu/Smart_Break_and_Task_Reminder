@@ -18,6 +18,7 @@ DEFAULTS = {
     "break_minutes": 5,         # length of a break
     "snooze_minutes": 5,        # how long "Snooze" waits
     "start_with_windows": False,
+    "welcomed": False,          # first-run privacy note has been shown
 }
 
 # (min, max) allowed for numeric settings
@@ -83,7 +84,8 @@ def update(changes):
 
 
 def reset():
-    return update(DEFAULTS)
+    keep = {"welcomed": get("welcomed")}      # restoring defaults shouldn't re-show the welcome note
+    return update({**DEFAULTS, **keep})
 
 
 load()

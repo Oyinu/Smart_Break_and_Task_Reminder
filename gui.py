@@ -7,8 +7,8 @@ import threading
 from datetime import datetime
 
 import pyqtgraph as pg
-from PySide6.QtCore import QObject, Qt, QTimer, QDateTime, Signal
-from PySide6.QtGui import QAction, QFont, QIcon, QColor
+from PySide6.QtCore import QObject, Qt, QTimer, QDateTime, QUrl, Signal
+from PySide6.QtGui import QAction, QDesktopServices, QFont, QIcon, QColor
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDateTimeEdit, QDialog, QDoubleSpinBox, QFileDialog, QFormLayout, QLayout,
     QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow,
@@ -855,6 +855,94 @@ class HistoryTab(QWidget):
                                 "Saved:\n" + "\n".join(os.path.basename(f) for f in files) + f"\n\nin {folder}")
 
 
+PRIVACY_POINTS = [
+    ("What it counts", "How many keys you press and how many mouse actions you make every few seconds - only the numbers."),
+    ("What it never records", "Which keys you press, what you type, passwords, screenshots, or which apps and websites you use."),
+    ("Where your data stays", "Everything is saved in a small database on this computer. Nothing is sent over the internet."),
+    ("You are in control", "You can pause reminders from the tray icon, change every setting, export your data to CSV, and delete your tasks at any time."),
+]
+
+
+class WelcomeDialog(QDialog):
+    """Shown once on first run: what the app does and, above all, what it does not record."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Welcome")
+        self.setStyleSheet(STYLE + "QDialog { background: #f4f6f8; }")
+        self.setFixedWidth(500)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(26, 24, 26, 22)
+        lay.setSpacing(12)
+        head = QLabel("Welcome to " + paths.APP_TITLE)
+        head.setWordWrap(True)
+        head.setStyleSheet("font-size: 20px; font-weight: 600; color: #1b1f23;")
+        lay.addWidget(head)
+        intro = QLabel("This app watches how busy you are on the computer and reminds you to rest "
+                       "before you get tired, instead of on a fixed timer. It can also remind you of your tasks.")
+        intro.setWordWrap(True)
+        intro.setStyleSheet("color: #444;")
+        lay.addWidget(intro)
+        for title, body in PRIVACY_POINTS:
+            box = QLabel(f"<b>{title}</b><br>{body}")
+            box.setWordWrap(True)
+            box.setStyleSheet("background: #ffffff; border: 1px solid #e3e7ec; border-radius: 10px; padding: 10px 12px; color: #1b1f23;")
+            lay.addWidget(box)
+        btn = QPushButton("Got it, let's start")
+        btn.setObjectName("primary")
+        btn.setMinimumHeight(38)
+        btn.clicked.connect(self.accept)
+        lay.addSpacing(4)
+        lay.addWidget(btn)
+
+
+class AboutTab(QWidget):
+    def __init__(self):
+        super().__init__()
+        root = QVBoxLayout(self)
+        root.setContentsMargins(20, 18, 20, 18)
+        panel = QFrame()
+        panel.setObjectName("panel")
+        lay = QVBoxLayout(panel)
+        lay.setContentsMargins(22, 18, 22, 18)
+        lay.setSpacing(10)
+
+        title = QLabel(paths.APP_TITLE)
+        title.setObjectName("panelTitle")
+        lay.addWidget(title)
+        ver = QLabel(f"Version {paths.APP_VERSION}  -  a final year project, Department of Mathematics and Computer Science")
+        ver.setStyleSheet("color: #666;")
+        ver.setWordWrap(True)
+        lay.addWidget(ver)
+
+        how = QLabel("<b>How it works</b><br>"
+                     "Every 5 seconds the app counts your keystrokes and mouse actions and turns them into a fatigue score "
+                     "(an exponential moving average, so the score rises with sustained work and falls as you rest). "
+                     "When the score reaches your threshold, you get a break reminder. "
+                     "Tasks you add are scheduled and notify you at their due time, once or on a repeat.")
+        how.setWordWrap(True)
+        lay.addWidget(how)
+
+        priv = QLabel("<b>Your privacy</b><br>" + "<br>".join(f"&bull; {t}: {b}" for t, b in PRIVACY_POINTS))
+        priv.setWordWrap(True)
+        lay.addWidget(priv)
+
+        where = QLabel(f"<b>Where your data is saved</b><br>{paths.DATA_DIR}")
+        where.setWordWrap(True)
+        where.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        lay.addWidget(where)
+
+        row = QHBoxLayout()
+        open_btn = QPushButton("Open data folder")
+        open_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(paths.DATA_DIR)))
+        row.addWidget(open_btn)
+        row.addStretch(1)
+        lay.addLayout(row)
+        lay.addStretch(1)
+        root.addWidget(panel)
+        root.addStretch(1)
+
+
 # ------------------------------------------------------------- Main window
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -870,11 +958,13 @@ class MainWindow(QMainWindow):
         self.tasks = TasksTab()
         self.history = HistoryTab()
         self.settings_tab = SettingsTab()
+        self.about = AboutTab()
         self.tabs = QTabWidget()
         self.tabs.addTab(self.dashboard, "Dashboard")
         self.tabs.addTab(self.tasks, "Tasks")
         self.tabs.addTab(self.history, "History")
         self.tabs.addTab(self.settings_tab, "Settings")
+        self.tabs.addTab(self.about, "About")
         self.tabs.currentChanged.connect(lambda _: self.history.refresh() if self.tabs.currentWidget() is self.history else None)
 
         # The engine runs in its own thread; this bridge hands "reminder fired"
@@ -915,6 +1005,13 @@ class MainWindow(QMainWindow):
                 QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick) else None)
         self.tray.setToolTip(paths.APP_TITLE)
         self.tray.show()
+
+    def show_welcome_once(self):
+        """First run only: show the privacy note, then remember it was seen."""
+        if settings.get("welcomed"):
+            return
+        WelcomeDialog(self).exec()
+        settings.update({"welcomed": True})
 
     def on_break_due(self, break_id, score):
         if not settings.get("show_break_window"):

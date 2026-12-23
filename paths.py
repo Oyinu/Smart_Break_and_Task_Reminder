@@ -14,6 +14,7 @@ import sys
 
 APP_NAME = "SmartBreakReminder"
 APP_TITLE = "Smart Break and Task Reminder"
+APP_VERSION = "1.0.0"
 FROZEN = getattr(sys, "frozen", False)
 
 
