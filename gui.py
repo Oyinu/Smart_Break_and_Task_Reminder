@@ -2,6 +2,7 @@
 system-tray icon. It talks to the backend modules directly (no files or
 network in between)."""
 import os
+import sqlite3
 import threading
 from datetime import datetime
 
@@ -49,6 +50,8 @@ QPushButton#small {{ padding: 3px 10px; }}
 QTableWidget {{ background: white; border: none; gridline-color: #eef0f2; }}
 QHeaderView::section {{ background: white; color: #777; border: none; border-bottom: 1px solid #e3e7eb; padding: 6px; font-weight: 500; }}
 """
+
+DEFAULT_CATEGORIES = ["Health", "Study", "Work", "Personal", "Meeting", "Exercise", "Other"]
 
 RECURRENCE_LABELS = [
     ("One-time", "none"),
@@ -217,15 +220,19 @@ class TasksTab(QWidget):
         grid.setHorizontalSpacing(10)
         self.title_edit = QLineEdit()
         self.title_edit.setPlaceholderText("e.g. Stretch")
-        self.category_edit = QLineEdit()
-        self.category_edit.setPlaceholderText("e.g. health")
+        # Drop-down of common categories; editable so the user can still type their own.
+        self.category_edit = QComboBox()
+        self.category_edit.setEditable(True)
+        self.category_edit.setInsertPolicy(QComboBox.NoInsert)
+        self.category_edit.lineEdit().setPlaceholderText("Choose or type a category")
+        self.load_categories()
         self.due_edit = QDateTimeEdit()
         self.due_edit.setCalendarPopup(True)
         self.due_edit.setDisplayFormat("dd MMM yyyy,  hh:mm AP")
         self.recurrence = QComboBox()
         for label, value in RECURRENCE_LABELS:
             self.recurrence.addItem(label, value)
-        for w in (self.due_edit, self.recurrence):
+        for w in (self.due_edit, self.recurrence, self.category_edit):
             w.setMinimumHeight(34)
         self.add_btn = QPushButton("Add task")
         self.add_btn.setObjectName("primary")
@@ -282,6 +289,21 @@ class TasksTab(QWidget):
     def reset_due(self):
         self.due_edit.setDateTime(QDateTime.currentDateTime().addSecs(120))
 
+    def load_categories(self):
+        """Fill the drop-down with the common categories plus any the user has used before."""
+        names = list(DEFAULT_CATEGORIES)
+        try:
+            with sqlite3.connect(paths.DB_PATH) as conn:
+                for (c,) in conn.execute("SELECT DISTINCT category FROM tasks WHERE category IS NOT NULL AND category != ''"):
+                    if c.strip().lower() not in [n.lower() for n in names]:
+                        names.append(c.strip())
+        except sqlite3.Error:
+            pass
+        self.category_edit.clear()
+        self.category_edit.addItems(names)
+        self.category_edit.setCurrentIndex(-1)
+        self.category_edit.lineEdit().clear()
+
     def _say(self, text, ok):
         self.feedback.setText(text)
         self.feedback.setObjectName("ok" if ok else "err")
@@ -290,7 +312,7 @@ class TasksTab(QWidget):
 
     def add_task(self):
         title = self.title_edit.text().strip()
-        category = self.category_edit.text().strip()
+        category = self.category_edit.currentText().strip()
         due = self.due_edit.dateTime().toPython().replace(second=0, microsecond=0)
         recurrence = self.recurrence.currentData()
         if not title:
@@ -305,7 +327,7 @@ class TasksTab(QWidget):
             self._say(f"Could not add the task: {e}", False)
             return
         self.title_edit.clear()
-        self.category_edit.clear()
+        self.load_categories()
         self.recurrence.setCurrentIndex(0)
         self.reset_due()
         self._say(f"Added \"{title}\" - reminder set for {pretty_due(due.isoformat())}.", True)
