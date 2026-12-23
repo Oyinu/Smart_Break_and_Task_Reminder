@@ -75,18 +75,21 @@ def main():
 
     from gui import MainWindow
     window = MainWindow()
-    if "--minimized" not in sys.argv:
-        window.show()
-        window.show_welcome_once()
 
     # Let Ctrl+C in the terminal stop the app cleanly (Qt's event loop would
-    # otherwise swallow it).
+    # otherwise swallow it). Set up BEFORE anything can block, such as the
+    # first-run welcome dialog.
     import signal
     from PySide6.QtCore import QTimer
     signal.signal(signal.SIGINT, lambda *_: window.quit_app())
     keepalive = QTimer()
     keepalive.timeout.connect(lambda: None)   # wakes Python so it can see the signal
     keepalive.start(250)
+
+    if "--minimized" not in sys.argv:
+        window.show()
+        # run the welcome note from inside the event loop, not before it starts
+        QTimer.singleShot(0, window.show_welcome_once)
 
     code = app.exec()
     lock.unlock()
