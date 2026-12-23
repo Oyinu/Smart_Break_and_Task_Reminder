@@ -21,6 +21,7 @@ import autostart
 import db
 import fatigue_engine
 import paths
+from pickers import DateTimeField
 import settings
 import task_manager
 
@@ -226,9 +227,7 @@ class TasksTab(QWidget):
         self.category_edit.setInsertPolicy(QComboBox.NoInsert)
         self.category_edit.lineEdit().setPlaceholderText("Choose or type a category")
         self.load_categories()
-        self.due_edit = QDateTimeEdit()
-        self.due_edit.setCalendarPopup(True)
-        self.due_edit.setDisplayFormat("dd MMM yyyy,  hh:mm AP")
+        self.due_edit = DateTimeField()     # calendar + iOS-style alarm wheels (pickers.py)
         self.recurrence = QComboBox()
         for label, value in RECURRENCE_LABELS:
             self.recurrence.addItem(label, value)
